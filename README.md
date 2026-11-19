@@ -1,5 +1,4 @@
-[README.md](https://github.com/user-attachments/files/35085023/README.md)
-[README-2.md](https://github.com/user-attachments/files/35085090/README-2.md)
+[README.md](https://github.com/user-attachments/files/35096106/README.md)
 # Dental Radiograph Detection
 
 Four-class object detection in dental radiographs using YOLO.
@@ -17,13 +16,13 @@ Four-class object detection in dental radiographs using YOLO.
 
 `senior project.ipynb` contains the whole pipeline in one file: preprocessing, annotation conversion, splitting, cleanup, augmentation preview, YOLO training and evaluation.
 
-The notebook loads one teal theme in the cell after the imports, taken from the application GUI: primary `#0F766E`, dark `#134E4A`, mint `#14B8A6`, light `#DFF3EF` and white `#FFFFFF`. Segmentation overlays, bounding boxes, class labels, plots and progress bars all use this palette.
+The notebook loads one teal theme in the cell after the imports. Segmentation overlays, bounding boxes, class labels, plots and progress bars all use this palette.
 
 ## Project workflow
 
 1. **Periapical lesions:** Match each original image to its XML annotation, clamp and validate boxes, save the image as PNG and write the XML and YOLO label.
-2. **Segmentation-derived classes:** Convert the Dental caries, Impacted teeth and Periodontitis masks into bounding boxes (connected components of at least 30 pixels) and write the image, XML annotation and YOLO label. The three-stage relabelling figure (mask, mask with boxes, boxes only) is saved as `re-labelling_pipeline.png`.
-3. **Splitting:** Split every category 80/20 with `random_state=42` into `train` and `test`, copy images, annotations and labels into each split and mirror the images into `classification/`. The unsplit folders are removed after the copies are checked.
+2. **Segmentation-derived classes:** Convert the Dental caries, Impacted teeth and Periodontitis masks into bounding boxes (connected components of at least 30 pixels) and write the image, XML annotation and YOLO label. Images with no box of at least 30 pixels are skipped. The three-stage relabelling figure (mask, mask with boxes, boxes only) is saved as `re-labelling_pipeline.png`.
+3. **Splitting:** Split every category 80/20 with `random_state=42` into `train` and `test`, copy images, annotations and labels into each split. The unsplit folders are removed after the copies are checked.
 4. **Verified cleanup:** Confirm every original file is present in exactly one split with identical content (XML files excluded, as their image paths were updated) before the unsplit folders are deleted.
 5. **Augmentation:** Preview rotation, translation, brightness and contrast changes; training applies the YOLO settings listed below.
 6. **Quality checks:** Validate images, labels and splits, and report exact duplicate images by SHA-256 within and across splits. YOLO preparation continues only when there are no validation errors and no cross-split duplicates.
@@ -54,29 +53,25 @@ Panoramic radiographs with periapical lesions Dataset/
         ├── Original JPG Images/
         └── Image Annots/
 
-dataset/
-└── segmentation/
-    ├── Dental caries/
-    ├── Impacted teeth/
-    └── Periodontitis/
-        ├── train/{img,mask}/
-        └── test/test1 … test4/{img,mask}/
+segmentation/
+├── Dental caries/
+├── Impacted teeth/
+└── Periodontitis/
+    ├── train/{img,mask}/
+    └── test/test1 … test4/{img,mask}/
 ```
 
 Prepared data after preprocessing and splitting:
 
 ```text
 dataset_preprocessed/
-├── detection/
-│   ├── Periapical Lesions/
-│   ├── Dental caries/
-│   ├── Impacted teeth/
-│   └── Periodontitis/
-│       ├── train/{Images,Annotations,Labels}/
-│       └── test/{Images,Annotations,Labels}/
-└── classification/
-    ├── train/<category>/
-    └── test/<category>/
+└── detection/
+    ├── Periapical Lesions/
+    ├── Dental caries/
+    ├── Impacted teeth/
+    └── Periodontitis/
+       ├── train/{Images,Annotations,Labels}/
+       └── test/{Images,Annotations,Labels}/
 ```
 
 Files are numbered within each category (`1.png`, `1.xml`, `1.txt`). The temporary YOLO dataset names files `<class id>_<stem>`. YOLO labels use the class IDs in the table above.
@@ -101,7 +96,7 @@ Launch Jupyter from the project folder, because paths are resolved from the curr
 
 ## Dataset sources
 
-The periapical lesion radiographs and XML annotations (class 0) come from the Panoramic radiographs with periapical lesions dataset. The Dental caries, Impacted teeth and Periodontitis images and masks (classes 1–3) come from the multi-center dental panoramic radiography segmentation dataset, stored under `dataset/segmentation/`. The source datasets are not included in this repository.
+The periapical lesion radiographs and XML annotations (class 0) come from the Panoramic radiographs with periapical lesions dataset. The Dental caries, Impacted teeth and Periodontitis images and masks (classes 1–3) come from the multi-center dental panoramic radiography segmentation dataset, stored under `segmentation/`. The source datasets are not included in this repository.
 
 ### Periapical lesions (class 0)
 
@@ -111,7 +106,7 @@ Dataset page: <https://data.mendeley.com/datasets/kx52tk2ddj/>
 
 ### Dental caries, impacted teeth and periodontitis (classes 1–3)
 
-Li X, Ma X, Zhao Y, et al. A Multi-center Dental Panoramic Radiography Image Dataset for Impacted Teeth, Periodontitis, and Dental Caries: Benchmarking Segmentation and Classification Tasks. *Journal of Imaging Informatics in Medicine*, 2024, 37(2): 831–841.
+Li X, Ma X, Zhao Y, et al. A Multi-center Dental Panoramic Radiography Image Dataset for Impacted Teeth, Periodontitis, and Dental Caries: Benchmarking Segmentation and Classication Tasks. *Journal of Imaging Informatics in Medicine*, 2024, 37(2): 831–841.
 
 Code and dataset repository: <https://github.com/qinxin99/qinxini>
 
