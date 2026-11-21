@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/35096106/README.md)
+[README.md](https://github.com/user-attachments/files/35210537/README.md)
 # Dental Radiograph Detection
 
 Four-class object detection in dental radiographs using YOLO.
@@ -14,21 +14,19 @@ Four-class object detection in dental radiographs using YOLO.
 
 ## Notebook
 
-`senior project.ipynb` contains the whole pipeline in one file: preprocessing, annotation conversion, splitting, cleanup, augmentation preview, YOLO training and evaluation.
+`senior project code.ipynb` contains the whole pipeline in one file: dataset download, preprocessing, annotation conversion, splitting and cleanup, YOLO training and evaluation. `senior project model.ipynb` contains the YOLO training and evaluation part only.
 
 The notebook loads one teal theme in the cell after the imports. Segmentation overlays, bounding boxes, class labels, plots and progress bars all use this palette.
 
 ## Project workflow
 
-1. **Periapical lesions:** Match each original image to its XML annotation, clamp and validate boxes, save the image as PNG and write the XML and YOLO label.
-2. **Segmentation-derived classes:** Convert the Dental caries, Impacted teeth and Periodontitis masks into bounding boxes (connected components of at least 30 pixels) and write the image, XML annotation and YOLO label. Images with no box of at least 30 pixels are skipped. The three-stage relabelling figure (mask, mask with boxes, boxes only) is saved as `re-labelling_pipeline.png`.
-3. **Splitting:** Split every category 80/20 with `random_state=42` into `train` and `test`, copy images, annotations and labels into each split. The unsplit folders are removed after the copies are checked.
-4. **Verified cleanup:** Confirm every original file is present in exactly one split with identical content (XML files excluded, as their image paths were updated) before the unsplit folders are deleted.
-5. **Augmentation:** Preview rotation, translation, brightness and contrast changes; training applies the YOLO settings listed below.
-6. **Quality checks:** Validate images, labels and splits, and report exact duplicate images by SHA-256 within and across splits. YOLO preparation continues only when there are no validation errors and no cross-split duplicates.
-7. **YOLO dataset:** Build temporary `train`, `val` and `test` folders. Validation uses 20% of the original training images (fixed seed); augmented copies stay with their original, and the validation split contains originals only. The test split is the held-out test set.
-8. **Training and selection:** Train `yolo11n.pt` (640 px, batch 4, AdamW, up to 100 epochs, patience 15, lr0 0.001), fine-tune from the best weights (up to 50 epochs, patience 10, lr0 0.0001) and keep whichever run has the higher validation mAP@50–95.
-9. **Evaluation:** Evaluate once on the held-out test split and display the results in the notebook.
+1. **Periapical lesions:** Match each original image to its XML annotation, clamp and validate boxes, edit the image (PNG) and YOLO label in place in the source folder, then move them into `dataset_preprocessed/` and delete the source XML file.
+2. **Segmentation-derived classes:** Convert the Dental caries, Impacted teeth and Periodontitis masks into bounding boxes (connected components of at least 30 pixels) and write the image and YOLO label in place next to the source image, then move them into `dataset_preprocessed/`. No XML is created. Images with no box of at least 30 pixels are skipped. The three-stage relabelling figure (mask, mask with boxes, boxes only) is saved as `re-labelling pipeline.png`.
+3. **Splitting, cleanup and renaming (one cell):** Split every category 80/20 with `random_state=42` into `train` and `test`, copy images and labels into each split, then confirm every original file is present in exactly one split with identical content before the unsplit folders are removed. Exact-duplicate images (SHA-256) that span both splits are moved into a single split, files in every split are renumbered `1`, `2`, `3`, …, and the original `segmentation/` and `Panoramic radiographs with periapical lesions Dataset/` folders are deleted once every category has non-empty `train` and `test` splits.
+4. **Quality checks:** Validate images, labels and splits (including a check that no label `.txt` file is empty), and report exact duplicate images by SHA-256 within and across splits. YOLO preparation continues only when there are no validation errors and no cross-split duplicates.
+5. **YOLO dataset:** Build temporary `train`, `val` and `test` folders. Validation uses 20% of the original training images (fixed seed); augmented copies stay with their original, and the validation split contains originals only. The test split is the held-out test set.
+6. **Training and selection:** Train `yolo26n.pt` (640 px, batch 16, AdamW, up to 100 epochs, patience 15, lr0 0.001), fine-tune from the best weights (up to 50 epochs, patience 10, lr0 0.0001) and keep whichever run has the higher validation mAP@50–95.
+7. **Evaluation:** Evaluate once on the held-out test split and display the results in the notebook.
 
 ## Augmentation settings
 
@@ -70,11 +68,11 @@ dataset_preprocessed/
     ├── Dental caries/
     ├── Impacted teeth/
     └── Periodontitis/
-       ├── train/{Images,Annotations,Labels}/
-       └── test/{Images,Annotations,Labels}/
+       ├── train/{Images,Labels}/
+       └── test/{Images,Labels}/
 ```
 
-Files are numbered within each category (`1.png`, `1.xml`, `1.txt`). The temporary YOLO dataset names files `<class id>_<stem>`. YOLO labels use the class IDs in the table above.
+Files are numbered within each category (`1.png`, `1.txt`). The temporary YOLO dataset names files `<class id>-<stem>`. YOLO labels use the class IDs in the table above.
 
 ## Evaluation outputs
 
@@ -88,11 +86,11 @@ Python 3.12 (3.11 or later is required for `hashlib.file_digest`) and Jupyter No
 python -m pip install numpy pandas pillow scipy scikit-learn matplotlib pyyaml torch torchvision ultralytics tqdm ipywidgets jupyterlab
 ```
 
-Training uses Apple Silicon (`mps`) when available and the CPU otherwise. `yolo11n.pt` is downloaded by Ultralytics on first use.
+Training uses Apple Silicon (`mps`) when available and the CPU otherwise. `yolo26n.pt` is downloaded by Ultralytics on first use.
 
 ## Running the notebook
 
-Launch Jupyter from the project folder, because paths are resolved from the current working directory, then run the cells in order. Completion messages are collected and printed once the progress bars have finished.
+Launch Jupyter from the project folder, because paths are resolved from the current working directory, then run the cells in order. Before running the download cell, set `DRIVE_FILE_ID` to the ID of the dataset zip on Google Drive (shared as "Anyone with the link"). Completion messages are collected and printed once the progress bars have finished.
 
 ## Dataset sources
 
