@@ -1,111 +1,152 @@
-[README.md](https://github.com/user-attachments/files/35210537/README.md)
-# Dental Radiograph Detection
+# Dental Radiograph Detection Using YOLO26
 
-Four-class object detection in dental radiographs using YOLO.
+## Overview
 
-## Classes
+This project develops a deep learning-based object detection system for identifying and localising dental abnormalities in panoramic radiographs using YOLO26. The pipeline integrates multiple dental imaging datasets into a unified detection framework, covering data preprocessing, annotation conversion, dataset splitting, augmentation, model training, fine-tuning and performance evaluation.
 
-| ID | Condition |
+## Target Dental Conditions
+
+| Class ID | Dental condition |
 |---|---|
 | 0 | Periapical Lesions |
-| 1 | Dental caries |
-| 2 | Impacted teeth |
+| 1 | Dental Caries |
+| 2 | Impacted Teeth |
 | 3 | Periodontitis |
 
-## Notebook
+## Datasets
 
-`senior project code.ipynb` contains the whole pipeline in one file: dataset download, preprocessing, annotation conversion, splitting and cleanup, YOLO training and evaluation. `senior project model.ipynb` contains the YOLO training and evaluation part only.
+- [Panoramic Radiographs with Periapical Lesions — Mendeley Data](https://data.mendeley.com/datasets/kx52tk2ddj/3)
+- [Dental Segmentation Dataset — Google Drive](https://drive.google.com/drive/folders/1FyfEligbx_8qczeaX1vHViGvOhcu-HZ4?usp=share_link)
 
-The notebook loads one teal theme in the cell after the imports. Segmentation overlays, bounding boxes, class labels, plots and progress bars all use this palette.
+The datasets are automatically downloaded, extracted and organised within the project directory.
 
-## Project workflow
+## Methodology
 
-1. **Periapical lesions:** Match each original image to its XML annotation, clamp and validate boxes, edit the image (PNG) and YOLO label in place in the source folder, then move them into `dataset_preprocessed/` and delete the source XML file.
-2. **Segmentation-derived classes:** Convert the Dental caries, Impacted teeth and Periodontitis masks into bounding boxes (connected components of at least 30 pixels) and write the image and YOLO label in place next to the source image, then move them into `dataset_preprocessed/`. No XML is created. Images with no box of at least 30 pixels are skipped. The three-stage relabelling figure (mask, mask with boxes, boxes only) is saved as `re-labelling pipeline.png`.
-3. **Splitting, cleanup and renaming (one cell):** Split every category 80/20 with `random_state=42` into `train` and `test`, copy images and labels into each split, then confirm every original file is present in exactly one split with identical content before the unsplit folders are removed. Exact-duplicate images (SHA-256) that span both splits are moved into a single split, files in every split are renumbered `1`, `2`, `3`, …, and the original `segmentation/` and `Panoramic radiographs with periapical lesions Dataset/` folders are deleted once every category has non-empty `train` and `test` splits.
-4. **Quality checks:** Validate images, labels and splits (including a check that no label `.txt` file is empty), and report exact duplicate images by SHA-256 within and across splits. YOLO preparation continues only when there are no validation errors and no cross-split duplicates.
-5. **YOLO dataset:** Build temporary `train`, `val` and `test` folders. Validation uses 20% of the original training images (fixed seed); augmented copies stay with their original, and the validation split contains originals only. The test split is the held-out test set.
-6. **Training and selection:** Train `yolo26n.pt` (640 px, batch 16, AdamW, up to 100 epochs, patience 15, lr0 0.001), fine-tune from the best weights (up to 50 epochs, patience 10, lr0 0.0001) and keep whichever run has the higher validation mAP@50–95.
-7. **Evaluation:** Evaluate once on the held-out test split and display the results in the notebook.
+### 1. Data Preprocessing
 
-## Augmentation settings
+- Image and annotation matching.
+- Image format standardisation.
+- XML annotation conversion into YOLO bounding boxes.
+- Segmentation mask conversion into bounding boxes using connected component analysis.
+- Class label standardisation.
+- Duplicate image removal.
+- Annotation validation.
+- Integration of the four dental conditions.
 
-| Parameter | Value |
+### 2. Dataset Splitting
+
+- Initial training and testing split of approximately 80:20.
+- Separate validation subset derived from the training data.
+- Grouping original images and their augmented versions to minimise data leakage.
+- Training-time data augmentation.
+- Evaluation on a held-out test dataset.
+
+### 3. Model Architecture
+
+The project employs YOLO26s, a deep learning-based object detection model, to simultaneously identify and localise dental abnormalities.
+
+### 4. Training Configuration
+
+| Parameter | Configuration |
 |---|---|
-| `fliplr`, `flipud` | 0.0 |
-| `degrees` | 5.0 |
-| `translate` | 0.05 |
-| `scale` | 0.10 |
-| `hsv_h`, `hsv_s`, `hsv_v` | 0.015, 0.30, 0.20 |
-| `mosaic` | 0.5 |
-| `mixup` | 0.0 |
+| Model | YOLO26s |
+| Pretrained weights | `yolo26s.pt` |
+| Image size | 800 × 800 |
+| Batch size | 4 |
+| Training epochs | 100 |
+| Fine-tuning epochs | 50 |
+| Optimiser | AdamW |
+| Initial learning rate | 0.001 |
+| Fine-tuning learning rate | 0.0002 |
+| Weight decay | 0.001 |
+| Learning rate scheduling | Cosine annealing |
+| Early stopping | Disabled |
+| Dataset splitting seed | 42 |
+| Hardware acceleration | CUDA, Apple MPS or CPU |
 
-## Dataset organisation
+### 5. Performance Evaluation
 
-Source data, relative to the project folder:
+- Precision
+- Recall
+- F1-score calculated from aggregate precision and recall
+- mAP@0.50
+- mAP@0.50:0.95
+- Per-class average precision
+- Confusion matrix
 
-```text
-Panoramic radiographs with periapical lesions Dataset/
-└── Periapical Dataset/
-    └── Periapical Lesions/
-        ├── Original JPG Images/
-        └── Image Annots/
+## Visualisations
 
-segmentation/
-├── Dental caries/
-├── Impacted teeth/
-└── Periodontitis/
-    ├── train/{img,mask}/
-    └── test/test1 … test4/{img,mask}/
-```
-
-Prepared data after preprocessing and splitting:
-
-```text
-dataset_preprocessed/
-└── detection/
-    ├── Periapical Lesions/
-    ├── Dental caries/
-    ├── Impacted teeth/
-    └── Periodontitis/
-       ├── train/{Images,Labels}/
-       └── test/{Images,Labels}/
-```
-
-Files are numbered within each category (`1.png`, `1.txt`). The temporary YOLO dataset names files `<class id>-<stem>`. YOLO labels use the class IDs in the table above.
-
-## Evaluation outputs
-
-The held-out test split is evaluated for precision, recall, F1-score (computed from mean precision and mean recall), mAP@50, mAP@50–95 and per-class AP@50–95. The notebook also displays training and validation curves, a comparison of the baseline and fine-tuned runs, the confusion matrix, per-class average precision, and ground-truth versus predicted detections. Nothing is exported: checkpoints and the YOLO dataset live in a temporary folder that is removed when the session ends.
+- Original radiographs and corresponding annotations.
+- Segmentation mask overlays.
+- Bounding box visualisations.
+- Dataset distribution analysis.
+- Training and validation loss curves.
+- Validation performance curves.
+- Confusion matrix.
+- Per-class average precision.
+- Sample dental abnormality predictions.
 
 ## Requirements
 
-Python 3.12 (3.11 or later is required for `hashlib.file_digest`) and Jupyter Notebook or JupyterLab with `ipywidgets`, which renders the progress bars.
+Python, Jupyter Notebook, PyTorch, Ultralytics, NumPy, Pandas, Matplotlib, SciPy, Scikit-learn, Pillow, OpenCV, PyYAML, tqdm and gdown.
+
+### Installation
 
 ```bash
-python -m pip install numpy pandas pillow scipy scikit-learn matplotlib pyyaml torch torchvision ultralytics tqdm ipywidgets jupyterlab
+pip install jupyter torch torchvision ultralytics numpy pandas matplotlib scipy scikit-learn pillow opencv-python pyyaml tqdm gdown
 ```
 
-Training uses Apple Silicon (`mps`) when available and the CPU otherwise. `yolo26n.pt` is downloaded by Ultralytics on first use.
+## Project Structure
 
-## Running the notebook
+```text
+Dental Radiograph Detection/
+├── senior project code(20261204-192410).ipynb
+├── README.md
+├── .gitignore
+├── segmentation/
+├── Panoramic radiographs with periapical lesions Dataset/
+├── dataset preprocessed/
+│   └── detection/
+└── result/
+```
 
-Launch Jupyter from the project folder, because paths are resolved from the current working directory, then run the cells in order. Before running the download cell, set `DRIVE_FILE_ID` to the ID of the dataset zip on Google Drive (shared as "Anyone with the link"). Completion messages are collected and printed once the progress bars have finished.
+The YOLO working dataset and model checkpoints are stored separately in `~/.cache/dental yolo/`.
 
-## Dataset sources
+## Usage
 
-The periapical lesion radiographs and XML annotations (class 0) come from the Panoramic radiographs with periapical lesions dataset. The Dental caries, Impacted teeth and Periodontitis images and masks (classes 1–3) come from the multi-center dental panoramic radiography segmentation dataset, stored under `segmentation/`. The source datasets are not included in this repository.
+1. Clone or download the repository.
+2. Install the required dependencies.
+3. Launch Jupyter Notebook from the project directory.
+4. Open the project notebook.
+5. Execute the cells sequentially.
+6. Review the generated predictions, evaluation metrics and visualisations.
 
-### Periapical lesions (class 0)
+## Storage Management
 
-Do, Viet (2024). "Panoramic radiographs with periapical lesions Dataset", Mendeley Data, V3. doi: [10.17632/kx52tk2ddj.3](https://doi.org/10.17632/kx52tk2ddj.3)
+- Automatic device selection.
+- Apple MPS memory management.
+- Intermediate checkpoint management.
+- Removal of unnecessary cached files.
+- Exclusion of large datasets and model weights from Git tracking.
 
-Dataset page: <https://data.mendeley.com/datasets/kx52tk2ddj/>
+**Important:** The preprocessing pipeline deletes the raw datasets after successful conversion and validation. Retain a separate backup if the original datasets are required.
 
-### Dental caries, impacted teeth and periodontitis (classes 1–3)
+## Reproducibility
 
-Li X, Ma X, Zhao Y, et al. A Multi-center Dental Panoramic Radiography Image Dataset for Impacted Teeth, Periodontitis, and Dental Caries: Benchmarking Segmentation and Classication Tasks. *Journal of Imaging Informatics in Medicine*, 2024, 37(2): 831–841.
+The dataset splitting process uses a fixed random seed. However, initial model training uses a time-dependent seed, meaning that training results may vary between executions.
 
-Code and dataset repository: <https://github.com/qinxin99/qinxini>
+## Limitations
 
-Dataset download (Google Drive): <https://drive.google.com/drive/folders/1FyfEligbx_8qczeaX1vHViGvOhcu-HZ4?usp=share_link>
+The system is intended for research and educational purposes. Further external validation and clinical assessment are required before its application in clinical environments.
+
+## Future Work
+
+- External validation using independent dental radiograph datasets.
+- Explainable artificial intelligence for dental abnormality detection.
+- Model generalisability assessment.
+- Clinical validation.
+- Integration into computer-assisted dental diagnostic systems.
+
+## Disclaimer
+
+This project is an academic research prototype and is not intended to replace professional dental diagnosis or clinical judgement.
