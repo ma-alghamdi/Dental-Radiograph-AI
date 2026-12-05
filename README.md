@@ -15,10 +15,17 @@ This project develops a deep learning-based object detection system for identify
 
 ## Datasets
 
+-## Datasets
+
 - [Panoramic Radiographs with Periapical Lesions — Mendeley Data](https://data.mendeley.com/datasets/kx52tk2ddj/3) [1]
 - [Multi-centre Dental Panoramic Radiography Dataset — GitHub](https://github.com/qinxin99/qinxini) [2]
 
+For easier downloading, the specific dataset files used in this project are available through [Google Drive](https://drive.google.com/drive/folders/1MKqrtlLMaf2ypBaK3cZnQxGXtW422zRs).
+
+This supplementary download source is provided for convenience and reproducibility. All credit remains with the original dataset authors [1, 2].
+
 The datasets are automatically downloaded, extracted and organised within the project directory.
+
 
 ## Methodology
 
